@@ -18,6 +18,7 @@
   SKUID_IDENTIFIER        = DEFAULT
   DEFINE GUI_FONT         = LATIN
   DEFINE GUI_TEST         = FALSE
+  DEFINE GUI_ROTATION     = 0
 
 !include MdePkg/MdeLibs.dsc.inc
 
@@ -48,6 +49,7 @@
 !endif
 
 [PcdsFixedAtBuild]
+  gGuiPkgTokenSpaceGuid.PcdGuiRotation|$(GUI_ROTATION)
 !if $(GUI_TEST) == TRUE
   gGuiPkgTokenSpaceGuid.PcdGuiLayoutLog|TRUE
   gEfiMdePkgTokenSpaceGuid.PcdDebugPropertyMask|0x2F

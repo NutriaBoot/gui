@@ -59,12 +59,15 @@ def touch_session(q, t):
     t.tap("▲")                       # first column: year + 1
     t.tap("OK", exact=True)
     lay = t.wait_for("Option 5")         # back on the page (dialog closed)
-    # drag the list up: rows further down become visible
-    expect(lay.find("Option 12") is None, "Option 12 initially off screen")
-    t.drag(700, 700, 700, 250, lay.w, lay.h)
-    t.wait_for("Option 12")
-    q.screenshot(shots / "04-scrolled.png")
-    print("  ok: drag scrolls the list")
+    if lay.rot == 0:
+        # drag the list up: rows further down become visible
+        expect(lay.find("Option 12") is None, "Option 12 initially off screen")
+        t.drag(700, 700, 700, 250, lay.w, lay.h)
+        t.wait_for("Option 12")
+        q.screenshot(shots / "04-scrolled.png")
+        print("  ok: drag scrolls the list")
+    else:
+        print("  (rotation %d: all rows fit on the portrait screen, scroll check skipped)" % lay.rot)
     t.tap("Boot")
     t.tap("Boot order")
     t.wait_for("Internal SSD")
