@@ -539,11 +539,11 @@ ParseNum (
       return FALSE;
     }
 
-    if (V > (0x7FFFFFFFFFFFFFFFLL - (INT64)D) / (Hex ? 16 : 10)) {
+    if (V > DivS64x64Remainder (0x7FFFFFFFFFFFFFFFLL - (INT64)D, Hex ? 16 : 10, NULL)) {
       return FALSE;
     }
 
-    V = V * (Hex ? 16 : 10) + (INT64)D;
+    V = MultS64x64 (V, Hex ? 16 : 10) + (INT64)D;
   }
 
   *Out = Neg ? -V : V;
