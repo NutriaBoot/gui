@@ -1,0 +1,46 @@
+## @file
+#  GuiLib - reusable graphical UI toolkit (GOP Blt, touch, mouse, keyboard).
+#
+#  Copyright (c) 2026, edk2-gui contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010017
+  BASE_NAME      = GuiLib
+  FILE_GUID      = 3a8d1f6c-52e9-4b07-9c14-e6b0a7f2d583
+  MODULE_TYPE    = UEFI_DRIVER
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = GuiLib|UEFI_APPLICATION UEFI_DRIVER DXE_DRIVER
+
+[Sources]
+  GuiInternal.h
+  GuiScreen.c
+  GuiCore.c
+  GuiWidgets.c
+  GuiDialog.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  GuiPkg/GuiPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  UefiLib
+  PrintLib
+  DebugLib
+  PcdLib
+  GuiFontLib
+
+[Pcd]
+  gGuiPkgTokenSpaceGuid.PcdGuiLayoutLog
+
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid       ## CONSUMES
+  gEfiSimpleTextInputExProtocolGuid    ## SOMETIMES_CONSUMES
+  gEfiAbsolutePointerProtocolGuid      ## SOMETIMES_CONSUMES
+  gEfiSimplePointerProtocolGuid        ## SOMETIMES_CONSUMES
+  gGuiInputPanelProtocolGuid           ## SOMETIMES_CONSUMES

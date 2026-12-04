@@ -1,0 +1,35 @@
+## @file
+#  GuiSample - standalone GuiLib demo and touch acceptance-test target.
+#
+#  Copyright (c) 2026, edk2-gui contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010017
+  BASE_NAME      = GuiSample
+  FILE_GUID      = 8b6e3d29-04f7-4c1a-9e58-d2a71c0f6b34
+  MODULE_TYPE    = UEFI_APPLICATION
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = GuiSampleMain
+
+[Sources]
+  GuiSample.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  GuiPkg/GuiPkg.dec
+
+[LibraryClasses]
+  UefiApplicationEntryPoint
+  GuiLib
+  UefiLib
+  BaseLib
+  BaseMemoryLib
+  MemoryAllocationLib
+  UefiBootServicesTableLib
+  PrintLib
+  PcdLib
+
+[Pcd]
+  gGuiPkgTokenSpaceGuid.PcdGuiRotation

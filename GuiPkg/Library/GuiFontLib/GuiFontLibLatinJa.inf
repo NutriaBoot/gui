@@ -1,0 +1,23 @@
+## @file
+#  Bitmap fonts for GuiLib: Latin + Japanese subset used by the UI strings.
+#  Regenerate with GuiPkg/Tools/GenFont.py when the strings change.
+#
+#  Copyright (c) 2026, edk2-gui contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010017
+  BASE_NAME      = GuiFontLibLatinJa
+  FILE_GUID      = 9c2b5e07-1f48-4a6d-b3e2-80d7a4f61c95
+  MODULE_TYPE    = BASE
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = GuiFontLib
+
+[Sources]
+  FontLatinJa.c
+  FontSelectLatinJa.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  GuiPkg/GuiPkg.dec

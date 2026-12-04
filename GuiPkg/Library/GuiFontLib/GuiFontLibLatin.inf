@@ -1,0 +1,22 @@
+## @file
+#  Bitmap fonts for GuiLib: Latin. Regenerate with GuiPkg/Tools/GenFont.py.
+#
+#  Copyright (c) 2026, edk2-gui contributors.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010017
+  BASE_NAME      = GuiFontLibLatin
+  FILE_GUID      = 4e7f2a91-b6c3-4d05-8a19-3f0d62e5c7b8
+  MODULE_TYPE    = BASE
+  VERSION_STRING = 1.0
+  LIBRARY_CLASS  = GuiFontLib
+
+[Sources]
+  FontLatin.c
+  FontSelectLatin.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  GuiPkg/GuiPkg.dec
