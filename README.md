@@ -8,7 +8,8 @@ HII or on any Setup code.
 - Screen rotation 0/90/180/270 (`PcdGuiRotation`) for drawing and input; rotated overlay surfaces and logical/physical rectangle helpers for input panels
 - Anti-aliased rounded rectangles, circles, text from bitmap fonts generated
   at build-preparation time (`Tools/GenFont.py`, DejaVu Sans; optional
-  Japanese subset from Droid Sans Fallback; licenses in `Fonts/`)
+  Japanese build from BIZ UDPGothic, Morisawa, OFL, fetched by
+  `Tools/fetch_fonts.sh`; licenses in `Fonts/`)
 - Input: absolute pointer (touch), simple pointer (mouse, with cursor) and
   keyboard. Pointer state is sampled every 10 ms into a queue so quick taps
   are not lost while painting

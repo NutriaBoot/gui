@@ -105,7 +105,11 @@ def main():
             have = {g[0] for g in glyphs}
             missing = {c for c in chars if ord(c) not in have}
             if missing:
-                _, _, more = render(a.fallback_ttf, size, missing)
+                _, fb_ascent, more = render(a.fallback_ttf, size, missing)
+                # Put fallback glyphs on the primary font's baseline (each
+                # font measures y0 from its own ascender line).
+                shift = ascent - fb_ascent
+                more = [(cp, adv, x0, y0 + shift, w, h, d) for cp, adv, x0, y0, w, h, d in more]
                 glyphs = sorted(glyphs + more)
         sym = "%s%d" % (a.name, size)
         names.append(sym)
