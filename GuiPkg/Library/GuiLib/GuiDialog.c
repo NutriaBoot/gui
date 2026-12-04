@@ -407,7 +407,23 @@ GuiMessageBox (
   INT32       Width;
 
   ZeroMem (&St, sizeof (St));
-  Width = GUI_MIN (640, S->W - 64);
+  // Wide enough for the buttons (they may name their action: "Save and exit").
+  {
+    INT32  Bw = 0;
+    if (Kind == GuiMsgOk) {
+      Bw = GUI_MAX (GuiTextWidth (GuiFontNormal, S->Str.Ok) + 56, 120);
+    } else {
+      Bw = GUI_MAX (GuiTextWidth (GuiFontNormal, S->Str.Yes) + 56, 120) + 12 +
+           GUI_MAX (GuiTextWidth (GuiFontNormal, S->Str.No) + 56, 120);
+      if (Kind == GuiMsgYesNoCancel) {
+        Bw += 12 + GUI_MAX (GuiTextWidth (GuiFontNormal, S->Str.Cancel) + 56, 120);
+      }
+    }
+
+    // + card padding (2 x 28) + the row's leading spacer gap (12) + slack
+    Width = GUI_MIN (GUI_MAX (640, Bw + 2 * 28 + 12 + 24), S->W - 64);
+  }
+
   Body  = DlgBody (Title);
   GuiSetHandler (Body, DoneHandler, &St);
   Lbl        = GuiLabelNew (Text, GuiLabelNormal);
@@ -725,6 +741,8 @@ GuiNumberDialog (
   GUI_WIDGET  *B;
   CHAR16      Buf[24];
   CHAR16      Hint[64];
+  CHAR16      StepMinus[24];
+  CHAR16      StepPlus[24];
   INPUT_CTX   C;
   UINTN       R;
   UINTN       K;
@@ -751,6 +769,12 @@ GuiNumberDialog (
     Row        = GuiContainerNew (GuiDirRow, 10, 0, 0);
     Row->PrefH = 52;
     for (K = 0; K < 3; K++) {
+      if ((Keys[R][K][0] == L'-') && (Min >= 0)) {
+        // No sign key when the range has no negative values.
+        GuiAppend (Row, GuiSpacerNew (GUI_SIZE_FILL, 0));
+        continue;
+      }
+
       B         = GuiButtonNew (Keys[R][K], GuiButtonSecondary);
       B->PrefW  = GUI_SIZE_FILL;
       B->Tag    = (Keys[R][K][0] == L'\x232B') ? 2 : (UINTN)Keys[R][K][0];
@@ -762,11 +786,14 @@ GuiNumberDialog (
 
   Row        = GuiContainerNew (GuiDirRow, 10, 0, 0);
   Row->PrefH = 52;
-  B          = GuiButtonNew (L"\x2212", GuiButtonSecondary);
+  // Step buttons say by how much they change the value.
+  UnicodeSPrint (StepMinus, sizeof (StepMinus), Hex ? L"\x2212%lX" : L"\x2212%ld", C.Step);
+  UnicodeSPrint (StepPlus, sizeof (StepPlus), Hex ? L"+%lX" : L"+%ld", C.Step);
+  B          = GuiButtonNew (StepMinus, GuiButtonSecondary);
   B->PrefW   = GUI_SIZE_FILL;
   B->Tag     = 3;
   GuiAppend (Row, B);
-  B          = GuiButtonNew (L"+", GuiButtonSecondary);
+  B          = GuiButtonNew (StepPlus, GuiButtonSecondary);
   B->PrefW   = GUI_SIZE_FILL;
   B->Tag     = 4;
   GuiAppend (Row, B);
@@ -939,6 +966,7 @@ GuiOrderDialog (
   Body    = DlgBody (Title);
   GuiSetHandler (Body, OrderHandler, &C);
   C.List        = GuiListNew ();
+  C.List->Flags |= GUI_WF_SELECTED;        // the row the arrows move is always visible
   C.List->PrefH = (INT32)GUI_MIN ((INT32)Count * S->Theme.RowHeight, S->H / 2);
   RebuildOrderList (&C, 0);
   GuiAppend (Body, C.List);
@@ -1094,8 +1122,9 @@ GuiDateTimeDialog (
     B          = GuiButtonNew (L"\x25B2", GuiButtonSecondary);
     B->Tag     = 0x10 + I;
     GuiAppend (Col, B);
-    C.Fields[I]        = GuiLabelNew (L"", GuiLabelTitle);
-    C.Fields[I]->PrefH = 52;
+    C.Fields[I]         = GuiLabelNew (L"", GuiLabelTitle);
+    C.Fields[I]->PrefH  = 52;
+    C.Fields[I]->Flags |= GUI_WF_CENTER;   // under its arrows
     GuiAppend (Col, C.Fields[I]);
     B      = GuiButtonNew (L"\x25BC", GuiButtonSecondary);
     B->Tag = 0x20 + I;

@@ -257,7 +257,12 @@ LabelPaint (
 
   H = GuiTextHeight (F);
   if ((GuiTextWidth (F, W->Text) <= W->Rect.W) || (W->Rect.H < 2 * H)) {
-    GuiDrawText (S, W->Rect.X, W->Rect.Y + (W->Rect.H - H) / 2, W->Rect.W, F, W->Text, C);
+    INT32  X = W->Rect.X;
+    if ((W->Flags & GUI_WF_CENTER) != 0) {
+      X += GUI_MAX ((W->Rect.W - GuiTextWidth (F, W->Text)) / 2, 0);
+    }
+
+    GuiDrawText (S, X, W->Rect.Y + (W->Rect.H - H) / 2, W->Rect.W, F, W->Text, C);
   } else {
     GuiDrawWrapped (S, W->Rect, F, W->Text, C, TRUE);
   }
@@ -364,6 +369,39 @@ ThickLine (
   N  = GUI_MAX ((Dx < 0) ? -Dx : Dx, (Dy < 0) ? -Dy : Dy);
   for (I = 0; I <= N; I++) {
     GuiFillCircle (S, X0 + ((N == 0) ? 0 : Dx * I / N), Y0 + ((N == 0) ? 0 : Dy * I / N), Radius, C);
+  }
+}
+
+/**
+  Drawn chevron (instead of a font glyph): Dir 0 up, 1 down, 2 right.
+**/
+STATIC
+VOID
+DrawChevron (
+  IN GUI_SCREEN  *S,
+  IN INT32       Cx,
+  IN INT32       Cy,
+  IN INT32       Half,
+  IN UINTN       Dir,
+  IN GUI_COLOR   C
+  )
+{
+  INT32  H2;
+
+  H2 = Half / 2;
+  switch (Dir) {
+    case 0:
+      ThickLine (S, Cx - Half, Cy + H2, Cx, Cy - H2, 1, C);
+      ThickLine (S, Cx, Cy - H2, Cx + Half, Cy + H2, 1, C);
+      break;
+    case 1:
+      ThickLine (S, Cx - Half, Cy - H2, Cx, Cy + H2, 1, C);
+      ThickLine (S, Cx, Cy + H2, Cx + Half, Cy - H2, 1, C);
+      break;
+    default:
+      ThickLine (S, Cx - H2, Cy - Half, Cx + H2, Cy, 1, C);
+      ThickLine (S, Cx + H2, Cy, Cx - H2, Cy + Half, 1, C);
+      break;
   }
 }
 
@@ -475,6 +513,12 @@ ButtonPaint (
     F.W = R.W + 6;
     F.H = R.H + 6;
     GuiStrokeRoundRect (S, F, S->Theme.Radius + 3, 2, COL (S, GuiColText));
+  }
+
+  // Up / down buttons (spinners, reorder) get drawn chevrons.
+  if ((W->Text != NULL) && ((W->Text[0] == 0x25B2) || (W->Text[0] == 0x25BC)) && (W->Text[1] == 0)) {
+    DrawChevron (S, R.X + R.W / 2, R.Y + R.H / 2, 8, (W->Text[0] == 0x25B2) ? 0 : 1, Fg);
+    return;
   }
 
   GuiDrawText (S, R.X + GUI_MAX ((R.W - Tw) / 2, 8), R.Y + (R.H - Th) / 2, R.W - 16, GuiFontNormal, W->Text, Fg);
@@ -609,7 +653,7 @@ ListLayout (
 
     GuiMeasure (C, S, &Cw, &Ch);
     R.X = W->Rect.X;
-    R.W = W->Rect.W - 8;     // scrollbar gutter
+    R.W = W->Rect.W - ((L->Content > W->Rect.H) ? 8 : 0);    // scrollbar gutter only when it scrolls
     R.Y = Y;
     R.H = Ch;
     GuiLayoutTree (C, S, R);
@@ -928,8 +972,17 @@ RowPaint (
   Th      = GuiTextHeight (GuiFontNormal);
   Cy      = Rc.Y + Rc.H / 2;
   if (R->Kind == GuiRowHeading) {
-    GuiDrawText (S, Rc.X + 20, Rc.Y + Rc.H - Th - 6, Rc.W - 40, GuiFontNormal, W->Text, COL (S, GuiColAccent));
+    // Section heading: plain text colour (blue is kept for values and actions).
+    GuiDrawText (S, Rc.X + 20, Rc.Y + Rc.H - Th - 6, Rc.W - 40, GuiFontNormal, W->Text, COL (S, GuiColText));
     return;
+  }
+
+  // A list marked GUI_WF_SELECTED (e.g. a reorder dialog) always shows which
+  // row is selected, also for touch.
+  if (!Focused && (W->Parent != NULL) && (W->Parent->Class == &gGuiListClass) &&
+      ((W->Parent->Flags & GUI_WF_SELECTED) != 0) && (((GUI_LIST *)W->Parent)->Sel == W))
+  {
+    Focused = TRUE;
   }
 
   GuiFillRect (S, Rc, Pressed ? COL (S, GuiColRowPressed) : Focused ? COL (S, GuiColRowFocus) : COL (S, GuiColRow));
@@ -955,7 +1008,7 @@ RowPaint (
       break;
     case GuiRowLink:
     case GuiRowPassword:
-      GuiDrawText (S, Xr - GuiTextWidth (GuiFontNormal, L"\x203A"), Cy - Th / 2, 40, GuiFontNormal, L"\x203A", COL (S, GuiColTextDim));
+      DrawChevron (S, Xr - 4, Cy, 5, 2, COL (S, GuiColTextDim));
       Vw = 24;
       if (R->ValueText != NULL) {
         Pw = GUI_MIN (GuiTextWidth (GuiFontNormal, R->ValueText), Rc.W / 2);
@@ -971,7 +1024,7 @@ RowPaint (
       if ((V != NULL) && (*V != 0)) {
         Pw = GUI_MIN (GuiTextWidth (GuiFontNormal, V), Rc.W / 2);
         if ((R->Kind == GuiRowChoice) || (R->Kind == GuiRowOrdered)) {
-          GuiDrawText (S, Xr - 16, Cy - Th / 2, 16, GuiFontNormal, (R->Kind == GuiRowChoice) ? L"\x25BC" : L"\x203A", COL (S, GuiColTextDim));
+          DrawChevron (S, Xr - 6, Cy, 5, (R->Kind == GuiRowChoice) ? 1 : 2, COL (S, GuiColTextDim));
           Xr -= 24;
         }
 

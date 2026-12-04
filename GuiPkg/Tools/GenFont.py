@@ -26,10 +26,21 @@ def chars_from_uni(paths):
     return out
 
 
+def _mask(font, ch):
+    """Rendered pixels of ch (to recognise the .notdef box)."""
+    img = Image.new("L", (font.size * 2, font.size * 2), 0)
+    ImageDraw.Draw(img).text((0, 0), ch, font=font, fill=255)
+    return img.tobytes()
+
+
 def render(font_path, size, chars):
     font = ImageFont.truetype(font_path, size)
     ascent, descent = font.getmetrics()
     height = ascent + descent
+    # PIL renders a character the font does not have as its .notdef box
+    # instead of failing; compare with a private-use character (never in
+    # these fonts) so such characters are left to the fallback font.
+    notdef = _mask(font, "")
     glyphs = []
     for ch in sorted(chars):
         cp = ord(ch)
@@ -38,6 +49,8 @@ def render(font_path, size, chars):
         try:
             bbox = font.getbbox(ch)
         except Exception:  # noqa: BLE001
+            continue
+        if ch != " " and _mask(font, ch) == notdef:
             continue
         adv = int(round(font.getlength(ch)))
         if bbox is None:

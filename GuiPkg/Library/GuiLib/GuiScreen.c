@@ -27,7 +27,7 @@ GuiThemeDefault (
   T->Color[GuiColSidebarSel]     = GUI_RGB (0x00, 0x67, 0xC0);
   T->Color[GuiColSidebarSelText] = GUI_RGB (0xFF, 0xFF, 0xFF);
   T->Color[GuiColText]           = GUI_RGB (0x1A, 0x1A, 0x1A);
-  T->Color[GuiColTextDim]        = GUI_RGB (0x8A, 0x8A, 0x8A);
+  T->Color[GuiColTextDim]        = GUI_RGB (0x5F, 0x5F, 0x5F);    // 5.9:1 on the background
   T->Color[GuiColAccent]         = GUI_RGB (0x00, 0x67, 0xC0);
   T->Color[GuiColAccentText]     = GUI_RGB (0xFF, 0xFF, 0xFF);
   T->Color[GuiColRow]            = GUI_RGB (0xFF, 0xFF, 0xFF);
@@ -35,7 +35,7 @@ GuiThemeDefault (
   T->Color[GuiColRowFocus]       = GUI_RGB (0xE5, 0xF1, 0xFB);
   T->Color[GuiColDivider]        = GUI_RGB (0xE5, 0xE5, 0xE5);
   T->Color[GuiColToggleOn]       = GUI_RGB (0x00, 0x67, 0xC0);
-  T->Color[GuiColToggleOff]      = GUI_RGB (0x9A, 0x9A, 0x9A);
+  T->Color[GuiColToggleOff]      = GUI_RGB (0x80, 0x80, 0x80);    // 3.9:1 on white (control edge)
   T->Color[GuiColKnob]           = GUI_RGB (0xFF, 0xFF, 0xFF);
   T->Color[GuiColDialog]         = GUI_RGB (0xFF, 0xFF, 0xFF);
   T->Color[GuiColOverlay]        = GUI_ARGB (0x80, 0x00, 0x00, 0x00);
