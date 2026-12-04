@@ -451,11 +451,9 @@ GuiPanelSync (
     return;
   }
 
-  // Panel rect is physical; the panel spans the bottom of the screen in
-  // every supported orientation of the GUI (rotation 0 only for now).
-  if (S->Rotation == 0) {
-    S->Blocked = P;
-  }
+  // Panel rect is physical; the panel lays itself out on the same rotated
+  // screen, so in logical coordinates it is at the bottom.
+  S->Blocked = GuiPhysicalToLogicalRect (S->Rotation, S->PhysW, S->PhysH, P);
 }
 
 STATIC

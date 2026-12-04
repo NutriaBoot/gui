@@ -338,11 +338,17 @@ VOID EFIAPI GuiScreenFini (IN GUI_SCREEN *S);
 /**
   Off-screen surface of W x H pixels for overlays (e.g. an on-screen
   keyboard): primitives draw into it; GuiSurfaceBlt copies it to the screen.
-  It owns no input and does not clear the screen.
+  It owns no input and does not clear the screen. Set S->Rotation after
+  GuiSurfaceInit to draw upright on a rotated screen: GuiSurfaceBlt then
+  takes (X, Y) on the rotated (logical) screen.
 **/
 EFI_STATUS EFIAPI GuiSurfaceInit (OUT GUI_SCREEN *S, IN INT32 W, IN INT32 H);
 VOID EFIAPI GuiSurfaceFini (IN GUI_SCREEN *S);
 VOID EFIAPI GuiSurfaceBlt (IN GUI_SCREEN *S, IN INT32 X, IN INT32 Y);
+/** Rectangles / points between the rotated (logical) and GOP (physical) screen. */
+GUI_RECT EFIAPI GuiLogicalToPhysicalRect (IN UINT32 Rotation, IN INT32 PhysW, IN INT32 PhysH, IN GUI_RECT R);
+GUI_RECT EFIAPI GuiPhysicalToLogicalRect (IN UINT32 Rotation, IN INT32 PhysW, IN INT32 PhysH, IN GUI_RECT P);
+VOID EFIAPI GuiPhysicalToLogicalPoint (IN UINT32 Rotation, IN INT32 PhysW, IN INT32 PhysH, IN INT32 Px, IN INT32 Py, OUT INT32 *Lx, OUT INT32 *Ly);
 VOID EFIAPI GuiThemeDefault (OUT GUI_THEME *T);
 VOID EFIAPI GuiInvalidate (IN GUI_SCREEN *S);
 

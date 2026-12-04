@@ -5,7 +5,7 @@ HII or on any Setup code.
 
 - Draws only through `EFI_GRAPHICS_OUTPUT_PROTOCOL.Blt` (works with
   `PixelBltOnly`) into a back buffer; flushes the changed region
-- Screen rotation 0/90/180/270 (`PcdGuiRotation`) for drawing and input
+- Screen rotation 0/90/180/270 (`PcdGuiRotation`) for drawing and input; rotated overlay surfaces and logical/physical rectangle helpers for input panels
 - Anti-aliased rounded rectangles, circles, text from bitmap fonts generated
   at build-preparation time (`Tools/GenFont.py`, DejaVu Sans; optional
   Japanese subset from Droid Sans Fallback; licenses in `Fonts/`)

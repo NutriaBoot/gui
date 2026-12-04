@@ -208,11 +208,164 @@ GuiSurfaceBlt (
   IN INT32       Y
   )
 {
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL  *T;
+  GUI_RECT                       P;
+  INT32                          Lx;
+  INT32                          Ly;
+  INT32                          Px;
+  INT32                          Py;
+
   if ((S->Gop == NULL) || (S->Back == NULL)) {
     return;
   }
 
-  S->Gop->Blt (S->Gop, S->Back, EfiBltBufferToVideo, 0, 0, X, Y, S->W, S->H, S->W * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
+  if (S->Rotation == 0) {
+    S->Gop->Blt (S->Gop, S->Back, EfiBltBufferToVideo, 0, 0, X, Y, S->W, S->H, S->W * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
+    return;
+  }
+
+  // Rotated surface: (X, Y) is a position on the rotated (logical) screen.
+  P.X = X;
+  P.Y = Y;
+  P.W = S->W;
+  P.H = S->H;
+  P   = GuiLogicalToPhysicalRect (S->Rotation, S->PhysW, S->PhysH, P);
+  T   = AllocatePool ((UINTN)P.W * P.H * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
+  if (T == NULL) {
+    return;
+  }
+
+  for (Ly = 0; Ly < S->H; Ly++) {
+    for (Lx = 0; Lx < S->W; Lx++) {
+      switch (S->Rotation) {
+        case 90:
+          Px = S->PhysW - 1 - (Y + Ly);
+          Py = X + Lx;
+          break;
+        case 180:
+          Px = S->PhysW - 1 - (X + Lx);
+          Py = S->PhysH - 1 - (Y + Ly);
+          break;
+        default:   // 270
+          Px = Y + Ly;
+          Py = S->PhysH - 1 - (X + Lx);
+          break;
+      }
+
+      T[(Py - P.Y) * P.W + (Px - P.X)] = S->Back[Ly * S->W + Lx];
+    }
+  }
+
+  S->Gop->Blt (S->Gop, T, EfiBltBufferToVideo, 0, 0, P.X, P.Y, P.W, P.H, P.W * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
+  FreePool (T);
+}
+
+GUI_RECT
+EFIAPI
+GuiLogicalToPhysicalRect (
+  IN UINT32    Rotation,
+  IN INT32     PhysW,
+  IN INT32     PhysH,
+  IN GUI_RECT  R
+  )
+{
+  GUI_RECT  P;
+
+  switch (Rotation) {
+    case 90:
+      P.X = PhysW - (R.Y + R.H);
+      P.Y = R.X;
+      P.W = R.H;
+      P.H = R.W;
+      break;
+    case 180:
+      P.X = PhysW - (R.X + R.W);
+      P.Y = PhysH - (R.Y + R.H);
+      P.W = R.W;
+      P.H = R.H;
+      break;
+    case 270:
+      P.X = R.Y;
+      P.Y = PhysH - (R.X + R.W);
+      P.W = R.H;
+      P.H = R.W;
+      break;
+    default:
+      P = R;
+      break;
+  }
+
+  return P;
+}
+
+GUI_RECT
+EFIAPI
+GuiPhysicalToLogicalRect (
+  IN UINT32    Rotation,
+  IN INT32     PhysW,
+  IN INT32     PhysH,
+  IN GUI_RECT  P
+  )
+{
+  GUI_RECT  R;
+
+  switch (Rotation) {
+    case 90:
+      R.X = P.Y;
+      R.Y = PhysW - (P.X + P.W);
+      R.W = P.H;
+      R.H = P.W;
+      break;
+    case 180:
+      R.X = PhysW - (P.X + P.W);
+      R.Y = PhysH - (P.Y + P.H);
+      R.W = P.W;
+      R.H = P.H;
+      break;
+    case 270:
+      R.X = PhysH - (P.Y + P.H);
+      R.Y = P.X;
+      R.W = P.H;
+      R.H = P.W;
+      break;
+    default:
+      R = P;
+      break;
+  }
+
+  return R;
+}
+
+VOID
+EFIAPI
+GuiPhysicalToLogicalPoint (
+  IN  UINT32  Rotation,
+  IN  INT32   PhysW,
+  IN  INT32   PhysH,
+  IN  INT32   Px,
+  IN  INT32   Py,
+  OUT INT32   *Lx,
+  OUT INT32   *Ly
+  )
+{
+  switch (Rotation) {
+    case 90:
+      *Lx = Py;
+      *Ly = PhysW - 1 - Px;
+      break;
+    case 180:
+      *Lx = PhysW - 1 - Px;
+      *Ly = PhysH - 1 - Py;
+      break;
+    case 270:
+      *Lx = PhysH - 1 - Py;
+      *Ly = Px;
+      break;
+    default:
+      *Lx = Px;
+      *Ly = Py;
+      break;
+  }
 }
 
 VOID
