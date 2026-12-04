@@ -158,6 +158,63 @@ GuiScreenFini (
   gST->ConOut->ClearScreen (gST->ConOut);
 }
 
+EFI_STATUS
+EFIAPI
+GuiSurfaceInit (
+  OUT GUI_SCREEN  *S,
+  IN  INT32       W,
+  IN  INT32       H
+  )
+{
+  ZeroMem (S, sizeof (*S));
+  if (EFI_ERROR (gBS->LocateProtocol (&gEfiGraphicsOutputProtocolGuid, NULL, (VOID **)&S->Gop))) {
+    return EFI_UNSUPPORTED;
+  }
+
+  S->PhysW = (INT32)S->Gop->Mode->Info->HorizontalResolution;
+  S->PhysH = (INT32)S->Gop->Mode->Info->VerticalResolution;
+  S->W     = W;
+  S->H     = H;
+  S->Back  = AllocateZeroPool ((UINTN)W * H * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
+  if (S->Back == NULL) {
+    return EFI_OUT_OF_RESOURCES;
+  }
+
+  GuiThemeDefault (&S->Theme);
+  CopyMem (&S->Str, &mDefaultStrings, sizeof (S->Str));
+  S->Clip.W = W;
+  S->Clip.H = H;
+  return EFI_SUCCESS;
+}
+
+VOID
+EFIAPI
+GuiSurfaceFini (
+  IN GUI_SCREEN  *S
+  )
+{
+  if (S->Back != NULL) {
+    FreePool (S->Back);
+  }
+
+  ZeroMem (S, sizeof (*S));
+}
+
+VOID
+EFIAPI
+GuiSurfaceBlt (
+  IN GUI_SCREEN  *S,
+  IN INT32       X,
+  IN INT32       Y
+  )
+{
+  if ((S->Gop == NULL) || (S->Back == NULL)) {
+    return;
+  }
+
+  S->Gop->Blt (S->Gop, S->Back, EfiBltBufferToVideo, 0, 0, X, Y, S->W, S->H, S->W * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
+}
+
 VOID
 EFIAPI
 GuiInvalidate (

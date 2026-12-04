@@ -14,7 +14,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-EXTRA_SYMBOLS = "←↑→↓▲▼►◄•✓✕‹›·…©°"
+EXTRA_SYMBOLS = "⌫−•←↑→↓▲▼►◄•✓✕‹›·…©°"
 
 
 def chars_from_uni(paths):

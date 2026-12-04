@@ -335,6 +335,14 @@ typedef struct {
 //
 EFI_STATUS EFIAPI GuiScreenInit (OUT GUI_SCREEN *S, IN UINT32 Rotation);
 VOID EFIAPI GuiScreenFini (IN GUI_SCREEN *S);
+/**
+  Off-screen surface of W x H pixels for overlays (e.g. an on-screen
+  keyboard): primitives draw into it; GuiSurfaceBlt copies it to the screen.
+  It owns no input and does not clear the screen.
+**/
+EFI_STATUS EFIAPI GuiSurfaceInit (OUT GUI_SCREEN *S, IN INT32 W, IN INT32 H);
+VOID EFIAPI GuiSurfaceFini (IN GUI_SCREEN *S);
+VOID EFIAPI GuiSurfaceBlt (IN GUI_SCREEN *S, IN INT32 X, IN INT32 Y);
 VOID EFIAPI GuiThemeDefault (OUT GUI_THEME *T);
 VOID EFIAPI GuiInvalidate (IN GUI_SCREEN *S);
 
