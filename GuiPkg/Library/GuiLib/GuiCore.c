@@ -538,6 +538,11 @@ GuiLogLayout (
   }
 
   LogTree (Root, &Sum, FALSE, Vis);
+  Sum = Sum * 31 + (UINT32)(UINTN)S->Focus;
+  if (S->Focus != NULL) {
+    Sum = Sum * 31 + (UINT32)S->Focus->Rect.X * 7 + (UINT32)S->Focus->Rect.Y * 13;
+  }
+
   if (Sum == Last) {
     return;
   }
@@ -545,6 +550,11 @@ GuiLogLayout (
   Last = Sum;
   DEBUG ((DEBUG_ERROR, "GUILAYOUT BEGIN %d %d %d\n", S->W, S->H, S->Rotation));
   LogTree (Root, &Sum, TRUE, Vis);
+  if (S->Focus != NULL) {
+    // Keyboard focus (tests driving the UI with keys only).
+    DEBUG ((DEBUG_ERROR, "GUILAYOUT FOCUS %d %d %d %d\n", S->Focus->Rect.X, S->Focus->Rect.Y, S->Focus->Rect.W, S->Focus->Rect.H));
+  }
+
   DEBUG ((DEBUG_ERROR, "GUILAYOUT END\n"));
 }
 
@@ -941,6 +951,164 @@ IsAncestor (
   return FALSE;
 }
 
+//
+// Keyboard focus movement for keys no widget handled: Tab / Shift+Tab walk
+// the focus stops in tree order, arrows move to the nearest stop in that
+// direction. A list is one stop (its selected row): inside it the arrows
+// move the selection.
+//
+#define MAX_STOPS  128
+
+STATIC
+VOID
+CollectStops (
+  IN     GUI_WIDGET  *W,
+  IN OUT GUI_WIDGET  **Stops,
+  IN OUT UINTN       *Count
+  )
+{
+  GUI_WIDGET  *C;
+  GUI_WIDGET  *Rep;
+
+  if ((W == NULL) || ((W->Flags & GUI_WF_HIDDEN) != 0) || (*Count >= MAX_STOPS)) {
+    return;
+  }
+
+  if (W->Class == &gGuiListClass) {
+    Rep = ((GUI_LIST *)W)->Sel;
+    if ((Rep == NULL) || !GuiIsFocusable (Rep)) {
+      for (Rep = W->Child; Rep != NULL && !GuiIsFocusable (Rep); Rep = Rep->Next) {
+      }
+    }
+
+    if (Rep != NULL) {
+      Stops[(*Count)++] = Rep;
+    }
+
+    return;
+  }
+
+  if (GuiIsFocusable (W) && ((W->Flags & GUI_WF_DISABLED) == 0) && (W->Rect.W > 0) && (W->Rect.H > 0)) {
+    Stops[(*Count)++] = W;
+  }
+
+  for (C = W->Child; C != NULL; C = C->Next) {
+    CollectStops (C, Stops, Count);
+  }
+}
+
+STATIC
+VOID
+FocusStop (
+  IN GUI_SCREEN  *S,
+  IN GUI_WIDGET  *W
+  )
+{
+  if ((W->Parent != NULL) && (W->Parent->Class == &gGuiListClass)) {
+    GuiListSelect (S, W->Parent, W);     // also scrolls it into view
+  } else {
+    GuiSetFocus (S, W);
+  }
+}
+
+STATIC
+BOOLEAN
+MoveFocus (
+  IN GUI_SCREEN  *S,
+  IN GUI_WIDGET  *Root,
+  IN UINT16      Scan,
+  IN INTN        TabDir
+  )
+{
+  GUI_WIDGET  **Stops;
+  UINTN       Count;
+  UINTN       I;
+  UINTN       Cur;
+  GUI_WIDGET  *Best;
+  INT32       Cx;
+  INT32       Cy;
+  INT32       Dx;
+  INT32       Dy;
+  INT32       Main;
+  INT32       Side;
+  INT32       Score;
+  INT32       BestScore;
+
+  Stops = AllocatePool (MAX_STOPS * sizeof (GUI_WIDGET *));
+  if (Stops == NULL) {
+    return FALSE;
+  }
+
+  Count = 0;
+  CollectStops (Root, Stops, &Count);
+  Cur = Count;
+  for (I = 0; I < Count; I++) {
+    if ((Stops[I] == S->Focus) || ((S->Focus != NULL) && (S->Focus->Parent == Stops[I]->Parent) &&
+                                   (Stops[I]->Parent != NULL) && (Stops[I]->Parent->Class == &gGuiListClass)))
+    {
+      Cur = I;
+      break;
+    }
+  }
+
+  Best = NULL;
+  if (Count == 0) {
+    // nothing to focus
+  } else if (TabDir != 0) {
+    if (Cur == Count) {
+      Best = Stops[(TabDir > 0) ? 0 : Count - 1];
+    } else {
+      Best = Stops[(Cur + Count + TabDir) % Count];
+    }
+  } else if (Cur == Count) {
+    Best = Stops[0];
+  } else {
+    Cx        = Stops[Cur]->Rect.X + Stops[Cur]->Rect.W / 2;
+    Cy        = Stops[Cur]->Rect.Y + Stops[Cur]->Rect.H / 2;
+    BestScore = MAX_INT32;
+    for (I = 0; I < Count; I++) {
+      if (I == Cur) {
+        continue;
+      }
+
+      Dx = Stops[I]->Rect.X + Stops[I]->Rect.W / 2 - Cx;
+      Dy = Stops[I]->Rect.Y + Stops[I]->Rect.H / 2 - Cy;
+      switch (Scan) {
+        case SCAN_UP:    Main = -Dy;
+          Side = Dx;
+          break;
+        case SCAN_DOWN:  Main = Dy;
+          Side = Dx;
+          break;
+        case SCAN_LEFT:  Main = -Dx;
+          Side = Dy;
+          break;
+        default:         Main = Dx;
+          Side = Dy;
+          break;
+      }
+
+      if (Main <= 0) {
+        continue;
+      }
+
+      Score = Main + 2 * ((Side < 0) ? -Side : Side);
+      if (Score < BestScore) {
+        BestScore = Score;
+        Best      = Stops[I];
+      }
+    }
+  }
+
+  FreePool (Stops);
+  if (Best == NULL) {
+    return FALSE;
+  }
+
+  FocusStop (S, Best);
+  return TRUE;
+}
+
 VOID
 GuiDeliver (
   IN GUI_SCREEN  *S,
@@ -1006,8 +1174,24 @@ GuiDeliver (
 
     case GuiEvtKey:
       Hit = ((S->Focus != NULL) && IsAncestor (Root, S->Focus)) ? S->Focus : Root;
-      if (!GuiDispatch (S, Hit, E) && GuiKeyIs (&E->Key, SCAN_ESC, 0)) {
+      if (GuiDispatch (S, Hit, E)) {
+        break;
+      }
+
+      if (GuiKeyIs (&E->Key, SCAN_ESC, 0)) {
         GuiEmit (S, Root, GuiEvtCancel, 0);
+      } else if (GuiKeyIs (&E->Key, SCAN_NULL, CHAR_TAB)) {
+        MoveFocus (
+          S,
+          Root,
+          SCAN_NULL,
+          (((E->Key.KeyState.KeyShiftState & EFI_SHIFT_STATE_VALID) != 0) &&
+           ((E->Key.KeyState.KeyShiftState & (EFI_LEFT_SHIFT_PRESSED | EFI_RIGHT_SHIFT_PRESSED)) != 0)) ? -1 : 1
+          );
+      } else if ((E->Key.Key.ScanCode == SCAN_UP) || (E->Key.Key.ScanCode == SCAN_DOWN) ||
+                 (E->Key.Key.ScanCode == SCAN_LEFT) || (E->Key.Key.ScanCode == SCAN_RIGHT))
+      {
+        MoveFocus (S, Root, E->Key.Key.ScanCode, 0);
       }
 
       break;

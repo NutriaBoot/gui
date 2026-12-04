@@ -662,6 +662,14 @@ ListEvent (
           return FALSE;
       }
 
+      // At the first / last row the arrow leaves the list (focus moves to
+      // the nearest control above / below it).
+      if (((E->Key.Key.ScanCode == SCAN_UP) || (E->Key.Key.ScanCode == SCAN_DOWN)) &&
+          ((N == NULL) || (N == L->Sel)) && (L->Sel != NULL) && (S->Focus == L->Sel))
+      {
+        return FALSE;
+      }
+
       if ((N != NULL) && (N != L->Sel)) {
         GuiListSelect (S, W, N);
       }

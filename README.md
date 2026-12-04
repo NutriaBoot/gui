@@ -12,6 +12,10 @@ HII or on any Setup code.
 - Input: absolute pointer (touch), simple pointer (mouse, with cursor) and
   keyboard. Pointer state is sampled every 10 ms into a queue so quick taps
   are not lost while painting
+- Keyboard only works too (desktops without touch or mouse): Tab /
+  Shift+Tab walk the controls, arrows move inside lists and to the nearest
+  control in that direction (dialog buttons, keypad, spinners), Enter /
+  Space activate, Esc cancels; the focused control is highlighted
 - Widgets: containers, labels, buttons, drag-scrolling list, settings rows
   (toggle switch, choice, numeric, text, password, ordered list, date, time,
   link, action, heading); modal dialogs (message, choice, text with the

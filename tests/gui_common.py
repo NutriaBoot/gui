@@ -23,6 +23,16 @@ TABLET = ["-device", "virtio-tablet-pci"]
 class Layout:
     def __init__(self, w, h, rot, items):
         self.w, self.h, self.rot, self.items = w, h, rot, items
+        self.focus = None            # (x, y, w, h) of the keyboard focus
+
+    def focused(self):
+        """The logged widget that has the keyboard focus, or None."""
+        if self.focus is None:
+            return None
+        for it in self.items:
+            if (it["x"], it["y"], it["w"], it["h"]) == self.focus:
+                return it
+        return None
 
     def find(self, text, exact=False):
         for it in self.items:
@@ -43,6 +53,8 @@ def parse_layouts(log_path):
             if cur is not None:
                 out.append(cur)
             cur = None
+        elif ln.startswith("GUILAYOUT FOCUS") and cur is not None:
+            cur.focus = tuple(int(v) for v in ln.split()[2:6])
         elif ln.startswith("GUILAYOUT ") and cur is not None:
             m = re.match(r"GUILAYOUT (-?\d+) (-?\d+) (\d+) (\d+) (\d) ?(.*)$", ln)
             if m:
