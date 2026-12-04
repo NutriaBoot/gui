@@ -284,7 +284,7 @@ typedef enum {
   GuiButtonSecondary,       ///< outlined
   GuiButtonSidebar,         ///< navigation item
   GuiButtonFlat,            ///< text only
-  GuiButtonBack             ///< round button with a drawn left arrow (the text is only its name)
+  GuiButtonBack             ///< drawn left arrow in the text color (the text is only its name)
 } GUI_BUTTON_STYLE;
 
 typedef struct {
@@ -329,6 +329,7 @@ typedef struct {
   UINTN           MaxLen;
   UINT16          Date[3];
   CHAR16          *ValueText;
+  CONST CHAR16    *Note;       ///< optional second line under the prompt (not owned)
 } GUI_ROW;
 
 //

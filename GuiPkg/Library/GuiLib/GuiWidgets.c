@@ -376,26 +376,34 @@ BackButtonPaint (
   IN BOOLEAN     Focused
   )
 {
-  INT32      Cx;
+  INT32      X0;
   INT32      Cy;
-  INT32      R;
-  INT32      A;
-  GUI_COLOR  Fg;
+  INT32      Len;
+  INT32      Wing;
+  GUI_RECT   F;
 
-  Cx = W->Rect.X + W->Rect.W / 2;
-  Cy = W->Rect.Y + W->Rect.H / 2;
-  R  = GUI_MIN (W->Rect.W, W->Rect.H) / 2 - 4;
-  if (Focused) {
-    GuiFillCircle (S, Cx, Cy, R + 4, COL (S, GuiColText));
-    GuiFillCircle (S, Cx, Cy, R + 2, COL (S, GuiColBackground));
+  // Plain arrow with the weight of the title text, its tip on the left edge
+  // of the box (the box is the touch target; it is drawn only when pressed
+  // or focused, with the same shapes as the other buttons).
+  if (Pressed) {
+    GuiFillRoundRect (S, W->Rect, S->Theme.Radius, COL (S, GuiColRowPressed));
   }
 
-  GuiFillCircle (S, Cx, Cy, R, Pressed ? COL (S, GuiColAccent) : COL (S, GuiColRowFocus));
-  Fg = Pressed ? COL (S, GuiColAccentText) : COL (S, GuiColAccent);
-  A  = R * 45 / 100;               // arrow half length
-  ThickLine (S, Cx - A, Cy, Cx + A, Cy, 2, Fg);
-  ThickLine (S, Cx - A, Cy, Cx - A + A * 8 / 10, Cy - A * 8 / 10, 2, Fg);
-  ThickLine (S, Cx - A, Cy, Cx - A + A * 8 / 10, Cy + A * 8 / 10, 2, Fg);
+  if (Focused) {
+    F.X = W->Rect.X - 3;
+    F.Y = W->Rect.Y - 3;
+    F.W = W->Rect.W + 6;
+    F.H = W->Rect.H + 6;
+    GuiStrokeRoundRect (S, F, S->Theme.Radius + 3, 2, COL (S, GuiColText));
+  }
+
+  Len  = 22;
+  Wing = 8;
+  X0   = W->Rect.X + 8;
+  Cy   = W->Rect.Y + W->Rect.H / 2;
+  ThickLine (S, X0, Cy, X0 + Len, Cy, 1, COL (S, GuiColText));
+  ThickLine (S, X0, Cy, X0 + Wing, Cy - Wing, 1, COL (S, GuiColText));
+  ThickLine (S, X0, Cy, X0 + Wing, Cy + Wing, 1, COL (S, GuiColText));
 }
 
 STATIC
@@ -926,9 +934,6 @@ RowPaint (
 
   GuiFillRect (S, Rc, Pressed ? COL (S, GuiColRowPressed) : Focused ? COL (S, GuiColRowFocus) : COL (S, GuiColRow));
   GuiFillRect (S, (GUI_RECT) { Rc.X + 20, Rc.Y + Rc.H - 1, Rc.W - 40, 1 }, COL (S, GuiColDivider));
-  if ((W->Flags & GUI_WF_ERROR) != 0) {
-    GuiFillRect (S, (GUI_RECT) { Rc.X, Rc.Y, 4, Rc.H }, COL (S, GuiColError));
-  }
 
   Fg = Dim ? COL (S, GuiColTextDim) : (R->Kind == GuiRowAction) ? COL (S, GuiColAccent) : COL (S, GuiColText);
   Vc = Dim ? COL (S, GuiColTextDim) : COL (S, GuiColAccent);
@@ -979,6 +984,15 @@ RowPaint (
 
   if (V != NULL) {
     FreePool (V);
+  }
+
+  if ((R->Note != NULL) && (*R->Note != 0)) {
+    // Prompt and a small second line, centred together.
+    INT32  Ts  = GuiTextHeight (GuiFontSmall);
+    INT32  Top = Cy - (Th + 2 + Ts) / 2;
+    GuiDrawText (S, Rc.X + 20, Top, Rc.W - 40 - Vw - 12, GuiFontNormal, W->Text, Fg);
+    GuiDrawText (S, Rc.X + 20, Top + Th + 2, Rc.W - 40 - Vw - 12, GuiFontSmall, R->Note, COL (S, GuiColTextDim));
+    return;
   }
 
   GuiDrawText (S, Rc.X + 20, Cy - Th / 2, Rc.W - 40 - Vw - 12, GuiFontNormal, W->Text, Fg);
