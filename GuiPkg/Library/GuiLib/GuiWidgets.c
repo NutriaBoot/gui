@@ -339,6 +339,65 @@ ButtonMeasure (
   *Ph = S->Theme.ButtonHeight;
 }
 
+/**
+  Thick anti-aliased line: round stamps along the segment.
+**/
+STATIC
+VOID
+ThickLine (
+  IN GUI_SCREEN  *S,
+  IN INT32       X0,
+  IN INT32       Y0,
+  IN INT32       X1,
+  IN INT32       Y1,
+  IN INT32       Radius,
+  IN GUI_COLOR   C
+  )
+{
+  INT32  Dx;
+  INT32  Dy;
+  INT32  N;
+  INT32  I;
+
+  Dx = X1 - X0;
+  Dy = Y1 - Y0;
+  N  = GUI_MAX ((Dx < 0) ? -Dx : Dx, (Dy < 0) ? -Dy : Dy);
+  for (I = 0; I <= N; I++) {
+    GuiFillCircle (S, X0 + ((N == 0) ? 0 : Dx * I / N), Y0 + ((N == 0) ? 0 : Dy * I / N), Radius, C);
+  }
+}
+
+STATIC
+VOID
+BackButtonPaint (
+  IN GUI_WIDGET  *W,
+  IN GUI_SCREEN  *S,
+  IN BOOLEAN     Pressed,
+  IN BOOLEAN     Focused
+  )
+{
+  INT32      Cx;
+  INT32      Cy;
+  INT32      R;
+  INT32      A;
+  GUI_COLOR  Fg;
+
+  Cx = W->Rect.X + W->Rect.W / 2;
+  Cy = W->Rect.Y + W->Rect.H / 2;
+  R  = GUI_MIN (W->Rect.W, W->Rect.H) / 2 - 4;
+  if (Focused) {
+    GuiFillCircle (S, Cx, Cy, R + 4, COL (S, GuiColText));
+    GuiFillCircle (S, Cx, Cy, R + 2, COL (S, GuiColBackground));
+  }
+
+  GuiFillCircle (S, Cx, Cy, R, Pressed ? COL (S, GuiColAccent) : COL (S, GuiColRowFocus));
+  Fg = Pressed ? COL (S, GuiColAccentText) : COL (S, GuiColAccent);
+  A  = R * 45 / 100;               // arrow half length
+  ThickLine (S, Cx - A, Cy, Cx + A, Cy, 2, Fg);
+  ThickLine (S, Cx - A, Cy, Cx - A + A * 8 / 10, Cy - A * 8 / 10, 2, Fg);
+  ThickLine (S, Cx - A, Cy, Cx - A + A * 8 / 10, Cy + A * 8 / 10, 2, Fg);
+}
+
 STATIC
 VOID
 ButtonPaint (
@@ -362,6 +421,11 @@ ButtonPaint (
   R        = W->Rect;
   Th       = GuiTextHeight (GuiFontNormal);
   Tw       = GuiTextWidth (GuiFontNormal, W->Text);
+  if (B->Style == GuiButtonBack) {
+    BackButtonPaint (W, S, Pressed, Focused);
+    return;
+  }
+
   switch (B->Style) {
     case GuiButtonPrimary:
       GuiFillRoundRect (S, R, S->Theme.Radius, Disabled ? COL (S, GuiColToggleOff) : Pressed ? GUI_RGB (0x00, 0x4E, 0x92) : COL (S, GuiColAccent));

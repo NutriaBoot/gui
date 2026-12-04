@@ -283,7 +283,8 @@ typedef enum {
   GuiButtonPrimary = 0,     ///< filled accent
   GuiButtonSecondary,       ///< outlined
   GuiButtonSidebar,         ///< navigation item
-  GuiButtonFlat             ///< text only (e.g. Back)
+  GuiButtonFlat,            ///< text only
+  GuiButtonBack             ///< round button with a drawn left arrow (the text is only its name)
 } GUI_BUTTON_STYLE;
 
 typedef struct {
