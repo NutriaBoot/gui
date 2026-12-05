@@ -478,7 +478,7 @@ LogTree (
     return;
   }
 
-  if (GuiIsFocusable (W) && (In.H == W->Rect.H)) {
+  if ((GuiIsFocusable (W) || ((W->Flags & GUI_WF_LOG) != 0)) && (In.H == W->Rect.H)) {
     *Sum = *Sum * 31 + (UINT32)W->Rect.X * 7 + (UINT32)W->Rect.Y * 13 + (UINT32)W->Rect.W + (UINT32)W->Rect.H * 3 + (UINT32)(UINTN)W;
     if (W->Text != NULL) {
       CONST CHAR16  *P;

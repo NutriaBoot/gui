@@ -613,11 +613,13 @@ ListLayout (
   INT32       Ch;
   INT32       SelTop;
   INT32       SelH;
+  INT32       LeadTop;
 
-  L      = (GUI_LIST *)W;
-  Y      = 0;
-  SelTop = -1;
-  SelH   = 0;
+  L       = (GUI_LIST *)W;
+  Y       = 0;
+  SelTop  = -1;
+  SelH    = 0;
+  LeadTop = 0;
   for (C = W->Child; C != NULL; C = C->Next) {
     if ((C->Flags & GUI_WF_HIDDEN) != 0) {
       continue;
@@ -630,13 +632,17 @@ ListLayout (
     }
 
     Y += Ch;
+    if ((SelTop < 0) && GuiIsFocusable (C)) {
+      LeadTop = Y;            // what follows belongs to the next item (headings, panels)
+    }
   }
 
   L->Content = Y;
-  // Bring a keyboard selection into view (touch scrolling stays as dragged).
+  // Bring a keyboard selection into view (touch scrolling stays as dragged),
+  // with the headings and panels just above it.
   if ((SelTop >= 0) && L->Reveal) {
     if (SelTop < L->Scroll) {
-      L->Scroll = SelTop;
+      L->Scroll = (SelTop + SelH - LeadTop <= W->Rect.H) ? LeadTop : SelTop;
     } else if (SelTop + SelH > L->Scroll + W->Rect.H) {
       L->Scroll = SelTop + SelH - W->Rect.H;
     }

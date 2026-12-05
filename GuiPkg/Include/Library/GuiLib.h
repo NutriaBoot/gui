@@ -231,6 +231,7 @@ typedef BOOLEAN (EFIAPI *GUI_HANDLER)(
 #define GUI_WF_ERROR      0x0008
 #define GUI_WF_SELECTED   0x0010     ///< e.g. active sidebar item; on a list: always show its selection
 #define GUI_WF_CENTER     0x0020     ///< label: centre the text horizontally
+#define GUI_WF_LOG        0x0040     ///< not interactive, but listed by the test layout log (PcdGuiLayoutLog)
 
 #define GUI_SIZE_FILL  (-1)
 
