@@ -1,9 +1,17 @@
 # NutriaBoot GUI
 
+<img src="docs/images/logo.svg" width="96" alt="NutriaBoot logo">
+
 GuiPkg is a graphical user interface library for UEFI applications and
 drivers, made for touch screens. It does not depend on HII or on the
 NutriaBoot setup code. [NutriaBoot Setup](https://github.com/NutriaBoot/setup)
 uses it for its tablet build.
+
+## Screenshots
+
+The GuiPkg sample application with a choice dialog.
+
+![Sample application](docs/images/sample.png)
 
 ## Overview
 
