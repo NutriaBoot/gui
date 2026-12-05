@@ -1,4 +1,4 @@
-﻿# edk2-gui (GuiPkg)
+﻿# NutriaBoot GUI (GuiPkg)
 
 Small, reusable graphical UI toolkit for UEFI, touch first. No dependency on
 HII or on any Setup code.
