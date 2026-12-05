@@ -1,36 +1,61 @@
-﻿# NutriaBoot GUI (GuiPkg)
+# NutriaBoot GUI
 
-Small, reusable graphical UI toolkit for UEFI, touch first. No dependency on
-HII or on any Setup code.
+GuiPkg is a graphical user interface library for UEFI applications and
+drivers, made for touch screens. It does not depend on HII or on the
+NutriaBoot setup code. [NutriaBoot Setup](https://github.com/NutriaBoot/setup)
+uses it for its tablet build.
 
-- Draws only through `EFI_GRAPHICS_OUTPUT_PROTOCOL.Blt` (works with
-  `PixelBltOnly`) into a back buffer; flushes the changed region
-- Screen rotation 0/90/180/270 (`PcdGuiRotation`) for drawing and input; rotated overlay surfaces and logical/physical rectangle helpers for input panels
-- Anti-aliased rounded rectangles, circles, text from bitmap fonts generated
-  at build-preparation time (`Tools/GenFont.py`, DejaVu Sans; optional
-  Japanese build from BIZ UDPGothic, Morisawa, OFL, fetched by
-  `Tools/fetch_fonts.sh`; licenses in `Fonts/`)
-- Input: absolute pointer (touch), simple pointer (mouse, with cursor) and
-  keyboard. Pointer state is sampled every 10 ms into a queue so quick taps
-  are not lost while painting
-- Keyboard only works too (desktops without touch or mouse): Tab /
-  Shift+Tab walk the controls, arrows move inside lists and to the nearest
-  control in that direction (dialog buttons, keypad, spinners), Enter /
-  Space activate, Esc cancels; the focused control is highlighted
-- Widgets: containers, labels, buttons, drag-scrolling list, settings rows
-  (toggle switch, choice, numeric, text, password, ordered list, date, time,
-  link, action, heading); modal dialogs (message, choice, text with the
-  on-screen input panel, numeric keypad, reorder, date/time spinners)
-- `GUI_INPUT_PANEL_PROTOCOL`: contract with an on-screen keyboard (e.g.
-  edk2-virtual-keyboard) for showing it, sharing touch input and keeping
-  application drawing out of its area
+## Overview
 
-## Sample and tests
+Drawing goes through `EFI_GRAPHICS_OUTPUT_PROTOCOL.Blt` into a back buffer,
+and only the changed region is copied to the screen, so displays that only
+support `PixelBltOnly` work. The screen can be rotated by 0, 90, 180 or 270
+degrees (`PcdGuiRotation`); drawing and input follow the rotation.
 
-`Application/GuiSample` is a Surface-like settings screen.
-`tests/m5_gui_sample.py` drives it in QEMU with touch only (virtio-tablet);
-the test build (`-D GUI_TEST=TRUE`) logs widget rectangles on the debug port.
+Input comes from absolute pointers (touch), simple pointers (mouse, with a
+cursor) and the keyboard. Pointer state is sampled every 10 ms, so short
+taps are not lost while the screen is being drawn. Everything can also be
+operated with the keyboard alone: Tab and Shift+Tab move between controls,
+arrow keys move within lists and to the nearest control, Enter or Space
+activates, Esc cancels.
+
+Widgets: containers, labels, buttons, a scrolling list and setting rows
+(switch, choice, number, text, password, ordered list, date, time, link,
+action, heading). Dialogs: message, choice, text input, numeric keypad,
+reordering, date and time.
+
+Text is drawn from bitmap fonts generated before the build by
+`GuiPkg/Tools/GenFont.py`: DejaVu Sans for Latin text, and BIZ UDPGothic
+for Japanese builds (fetched by `GuiPkg/Tools/fetch_fonts.sh`). The
+generated fonts are in the repository; font licenses are in `GuiPkg/Fonts`.
+
+`GUI_INPUT_PANEL_PROTOCOL` connects applications with an on-screen keyboard,
+such as [NutriaBoot vkbd](https://github.com/NutriaBoot/vkbd): the
+application shows and hides the keyboard, passes touch input to it and keeps
+its own drawing out of the keyboard area.
+
+The public interface is `GuiPkg/Include/Library/GuiLib.h`.
+
+## Building
+
+GuiPkg builds with the scripts of NutriaBoot Setup. With the `edk2-setup`
+checkout next to this one (see its README):
+
+    ../edk2-setup/scripts/build.sh GuiPkg/GuiPkg.dsc X64 DEBUG
+
+This builds the sample application `GuiPkg/Application/GuiSample`, a
+settings screen, to `../workspace/Build/GuiPkg/DEBUG_GCC/X64/GuiSample.efi`.
+Add `-D GUI_TEST=TRUE` for the build used by the tests, which logs widget
+positions on the debug port.
+
+## Testing
+
+`tests/m5_gui_sample.py` runs the sample in QEMU and operates it by touch
+only (virtio-tablet). It uses the QEMU harness in `edk2-setup/scripts`:
+
+    python3 tests/m5_gui_sample.py <ovmf firmware directory> <GuiSample.efi>
 
 ## License
 
-BSD-2-Clause-Patent (code). Font data: see `GuiPkg/Fonts/`.
+BSD-2-Clause-Patent. See [License.txt](License.txt). The fonts have their own
+licenses, in `GuiPkg/Fonts`.
